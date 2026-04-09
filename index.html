@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comando Acadêmico V13 - Ultimate</title>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --mil-dark: #0f1411;
+            --mil-olive: #3d4629;
+            --mil-gold: #c29b40;
+            --success: #2e7d32;
+            --danger: #d32f2f;
+            --bg: #1a1a1a;
+            --card-bg: #242424;
+            --text: #e0e0e0;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+        body { background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+        header { background: var(--mil-dark); color: var(--mil-gold); padding: 15px; text-align: center; border-bottom: 3px solid var(--mil-gold); flex-shrink: 0; }
+        
+        /* Navegação por Ícones Intuitivos */
+        nav { 
+            display: flex; justify-content: space-around; background: var(--card-bg); 
+            padding: 10px; border-bottom: 1px solid #333; flex-shrink: 0; 
+        }
+        .nav-btn { 
+            background: none; border: none; color: #888; cursor: pointer; 
+            display: flex; flex-direction: column; align-items: center; gap: 5px; 
+            font-size: 0.65rem; font-weight: bold; transition: 0.3s;
+        }
+        .nav-btn.active { color: var(--mil-gold); transform: scale(1.1); }
+        .nav-btn i { width: 24px; height: 24px; }
+
+        /* Área de Conteúdo */
+        .viewport { flex-grow: 1; overflow-y: auto; padding: 15px; }
+        .page { display: none; animation: slideIn 0.3s ease-out; }
+        .page.active { display: block; }
+        @keyframes slideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Estilo das Tabelas de Dados */
+        .card { background: var(--card-bg); border-radius: 12px; padding: 15px; margin-bottom: 15px; border: 1px solid #333; }
+        .scroll-x { overflow-x: auto; border-radius: 8px; }
+        table { width: 100%; border-collapse: collapse; min-width: 600px; }
+        th { background: var(--mil-dark); color: var(--mil-gold); padding: 12px; font-size: 0.7rem; text-align: left; position: sticky; top: 0; }
+        td { padding: 8px; border-bottom: 1px solid #333; }
+        
+        input { 
+            background: #1a1a1a; border: 1px solid #444; color: white; padding: 8px; 
+            border-radius: 5px; width: 100%; font-size: 0.85rem; 
+        }
+        input:focus { border-color: var(--mil-gold); outline: none; }
+
+        /* Alertas e Notificações */
+        .event-item { 
+            background: #2d2d2d; padding: 12px; border-radius: 8px; margin-bottom: 10px;
+            border-left: 4px solid var(--mil-gold); display: flex; justify-content: space-between; align-items: center;
+        }
+        .urgent { border-left-color: var(--danger); }
+
+        /* Dashboard */
+        .grid-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 15px; }
+        .chart-box { background: #2d2d2d; padding: 15px; border-radius: 12px; height: 250px; }
+        
+        .btn-action {
+            background: var(--mil-gold); color: var(--mil-dark); border: none; padding: 12px;
+            border-radius: 8px; font-weight: bold; width: 100%; cursor: pointer; margin-top: 10px;
+        }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <h2 style="font-size: 1rem; letter-spacing: 2px;">TACTICAL ACADEMIC CENTER</h2>
+    </header>
+
+    <nav>
+        <button class="nav-link nav-btn active" onclick="openTab('grade', this)"><i data-lucide="calendar-range"></i>GRADE</button>
+        <button class="nav-link nav-btn" onclick="openTab('notas', this)"><i data-lucide="bar-chart-3"></i>NOTAS</button>
+        <button class="nav-link nav-btn" onclick="openTab('avisos', this)"><i data-lucide="bell"></i>AVISOS</button>
+        <button class="nav-link nav-btn" onclick="openTab('stats', this)"><i data-lucide="activity"></i>MÉTRICAS</button>
+    </nav>
+
+    <main class="viewport">
+        <div id="page-grade" class="page active">
+            <div class="card">
+                <h3 style="margin-bottom: 10px; font-size: 0.9rem;">ESCALA DE 10 DISCIPLINAS</h3>
+                <div class="scroll-x">
+                    <table>
+                        <thead>
+                            <tr><th>Matéria</th><th>Início</th><th>Fim</th><th>Data</th></tr>
+                        </thead>
+                        <tbody id="table-grade-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-notas" class="page">
+            <div class="card">
+                <h3 style="margin-bottom: 10px; font-size: 0.9rem;">ARTILHARIA DE NOTAS (MÉDIA AUTO)</h3>
+                <div class="scroll-x">
+                    <table>
+                        <thead>
+                            <tr><th>Disciplina</th><th>1ºB</th><th>2ºB</th><th>3ºB</th><th>4ºB</th><th>MÉDIA</th></tr>
+                        </thead>
+                        <tbody id="table-notas-body"></tbody>
+                    </table>
+                </div>
+                <button class="btn-action" onclick="saveData()">SALVAR TUDO</button>
+            </div>
+        </div>
+
+        <div id="page-avisos" class="page">
+            <div class="card">
+                <h3 style="margin-bottom: 10px;">CRIAR LEMBRETE / ALARME</h3>
+                <div style="display: grid; gap: 10px;">
+                    <input type="text" id="ev-titulo" placeholder="Ex: Simulado Geral">
+                    <select id="ev-tipo" style="background:#1a1a1a; color:white; padding:8px; border-radius:5px;">
+                        <option value="prova">🚩 PROVA</option>
+                        <option value="simulado">📝 SIMULADO</option>
+                        <option value="evento">🏫 EVENTO</option>
+                    </select>
+                    <div style="display: flex; gap: 10px;">
+                        <input type="date" id="ev-data">
+                        <input type="time" id="ev-hora">
+                    </div>
+                    <button class="btn-action" onclick="addEvento()">ATIVAR NOTIFICAÇÃO</button>
+                </div>
+            </div>
+            <div id="lista-eventos"></div>
+        </div>
+
+        <div id="page-stats" class="page">
+            <div class="card" style="text-align: center; background: var(--mil-olive);">
+                <small>EFICIÊNCIA ANUAL</small>
+                <h1 id="media-geral-txt">0.0</h1>
+            </div>
+            <div class="grid-stats">
+                <div class="chart-box">
+                    <p style="font-size: 0.7rem; margin-bottom: 5px;">DESEMPENHO MENSAL (EVOLUÇÃO)</p>
+                    <canvas id="chartMensal"></canvas>
+                </div>
+                <div class="chart-box">
+                    <p style="font-size: 0.7rem; margin-bottom: 5px;">PERFORMANCE BIMESTRAL</p>
+                    <canvas id="chartBimestral"></canvas>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <audio id="alarm-sound" src="https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3"></audio>
+
+    <script>
+        lucide.createIcons();
+        let chartM, chartB;
+
+        // Gerador de Linhas (10 disciplinas)
+        const gBody = document.getElementById('table-grade-body');
+        const nBody = document.getElementById('table-notas-body');
+
+        for(let i=1; i<=10; i++) {
+            gBody.innerHTML += `<tr>
+                <td><input type="text" id="g-m-${i}" placeholder="Matéria ${i}" oninput="sync(${i})"></td>
+                <td><input type="time" id="g-i-${i}"></td>
+                <td><input type="time" id="g-f-${i}"></td>
+                <td><input type="date" id="g-d-${i}"></td>
+            </tr>`;
+            nBody.innerHTML += `<tr>
+                <td><input type="text" id="n-m-${i}" placeholder="Disciplina ${i}" oninput="sync(${i})"></td>
+                <td><input type="number" id="b1-${i}" oninput="calc()"></td>
+                <td><input type="number" id="b2-${i}" oninput="calc()"></td>
+                <td><input type="number" id="b3-${i}" oninput="calc()"></td>
+                <td><input type="number" id="b4-${i}" oninput="calc()"></td>
+                <td><input type="text" id="mf-${i}" readonly style="color:var(--mil-gold); font-weight:bold;"></td>
+            </tr>`;
+        }
+
+        function sync(i) {
+            const val = document.getElementById(`n-m-${i}`).value || document.getElementById(`g-m-${i}`).value;
+            document.getElementById(`n-m-${i}`).value = val;
+            document.getElementById(`g-m-${i}`).value = val;
+        }
+
+        function openTab(id, btn) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById('page-' + id).classList.add('active');
+            btn.classList.add('active');
+            if(id === 'stats') renderCharts();
+        }
+
+        function calc() {
+            let somaGlobal = 0, count = 0;
+            for(let i=1; i<=10; i++) {
+                const b = [
+                    parseFloat(document.getElementById(`b1-${i}`).value)||0,
+                    parseFloat(document.getElementById(`b2-${i}`).value)||0,
+                    parseFloat(document.getElementById(`b3-${i}`).value)||0,
+                    parseFloat(document.getElementById(`b4-${i}`).value)||0
+                ];
+                const media = b.reduce((a,b)=>a+b, 0) / 4;
+                document.getElementById(`mf-${i}`).value = media.toFixed(1);
+                if(media > 0) { somaGlobal += media; count++; }
+            }
+            document.getElementById('media-geral-txt').innerText = count > 0 ? (somaGlobal/count).toFixed(1) : "0.0";
+        }
+
+        // Sistema de Eventos e Alarmes
+        let eventos = JSON.parse(localStorage.getItem('V13_EV')) || [];
+        function addEvento() {
+            const ev = {
+                titulo: document.getElementById('ev-titulo').value,
+                tipo: document.getElementById('ev-tipo').value,
+                data: document.getElementById('ev-data').value,
+                hora: document.getElementById('ev-hora').value,
+                id: Date.now()
+            };
+            if(!ev.titulo || !ev.data) return alert("Dados incompletos!");
+            eventos.push(ev);
+            localStorage.setItem('V13_EV', JSON.stringify(eventos));
+            renderEventos();
+        }
+
+        function renderEventos() {
+            const lista = document.getElementById('lista-eventos');
+            lista.innerHTML = "";
+            eventos.forEach(e => {
+                lista.innerHTML += `
+                    <div class="event-item ${e.tipo === 'prova' ? 'urgent' : ''}">
+                        <div>
+                            <strong>${e.titulo}</strong><br>
+                            <small>${e.data} às ${e.hora}</small>
+                        </div>
+                        <button onclick="delEv(${e.id})" style="background:none; border:none; color:var(--danger); cursor:pointer"><i data-lucide="trash-2"></i></button>
+                    </div>`;
+            });
+            lucide.createIcons();
+        }
+
+        function delEv(id) { eventos = eventos.filter(e => e.id !== id); localStorage.setItem('V13_EV', JSON.stringify(eventos)); renderEventos(); }
+
+        // Checador de Alarme (Roda a cada minuto)
+        setInterval(() => {
+            const agora = new Date();
+            const dataH = agora.toISOString().split('T')[0];
+            const horaH = agora.getHours().toString().padStart(2, '0') + ":" + agora.getMinutes().toString().padStart(2, '0');
+            
+            eventos.forEach(e => {
+                if(e.data === dataH && e.hora === horaH) {
+                    document.getElementById('alarm-sound').play();
+                    alert(`ALERTA TÁTICO: ${e.titulo}`);
+                }
+            });
+        }, 60000);
+
+        function renderCharts() {
+            const labels = [], mediaData = [], b1=[], b2=[], b3=[], b4=[];
+            for(let i=1; i<=10; i++) {
+                labels.push(document.getElementById(`n-m-${i}`).value || `D${i}`);
+                mediaData.push(parseFloat(document.getElementById(`mf-${i}`).value) || 0);
+                b1.push(parseFloat(document.getElementById(`b1-${i}`).value)||0);
+                b2.push(parseFloat(document.getElementById(`b2-${i}`).value)||0);
+                b3.push(parseFloat(document.getElementById(`b3-${i}`).value)||0);
+                b4.push(parseFloat(document.getElementById(`b4-${i}`).value)||0);
+            }
+
+            if(chartM) chartM.destroy();
+            chartM = new Chart(document.getElementById('chartMensal'), {
+                type: 'line',
+                data: {
+                    labels: ['1º Bim', '2º Bim', '3º Bim', '4º Bim'],
+                    datasets: [{ label: 'Evolução Média', data: [
+                        b1.reduce((a,b)=>a+b,0)/10, b2.reduce((a,b)=>a+b,0)/10, 
+                        b3.reduce((a,b)=>a+b,0)/10, b4.reduce((a,b)=>a+b,0)/10
+                    ], borderColor: '#c29b40', tension: 0.4 }]
+                },
+                options: { maintainAspectRatio: false }
+            });
+
+            if(chartB) chartB.destroy();
+            chartB = new Chart(document.getElementById('chartBimestral'), {
+                type: 'bar',
+                data: { labels: labels, datasets: [{ label: 'Nota Final', data: mediaData, backgroundColor: '#3d4629' }] },
+                options: { maintainAspectRatio: false }
+            });
+        }
+
+        function saveData() {
+            const db = { grade: [], notas: [] };
+            for(let i=1; i<=10; i++) {
+                db.grade.push({m: document.getElementById(`g-m-${i}`).value, i: document.getElementById(`g-i-${i}`).value, f: document.getElementById(`g-f-${i}`).value, d: document.getElementById(`g-d-${i}`).value});
+                db.notas.push({m: document.getElementById(`n-m-${i}`).value, b1: document.getElementById(`b1-${i}`).value, b2: document.getElementById(`b2-${i}`).value, b3: document.getElementById(`b3-${i}`).value, b4: document.getElementById(`b4-${i}`).value});
+            }
+            localStorage.setItem('V13_DATA', JSON.stringify(db));
+            alert("DADOS SINCRONIZADOS NO QUARTEL!");
+        }
+
+        window.onload = () => {
+            const stored = JSON.parse(localStorage.getItem('V13_DATA'));
+            if(stored) {
+                stored.grade.forEach((g,i) => { const idx=i+1; document.getElementById(`g-m-${idx}`).value=g.m; document.getElementById(`g-i-${idx}`).value=g.i; document.getElementById(`g-f-${idx}`).value=g.f; document.getElementById(`g-d-${idx}`).value=g.d; });
+                stored.notas.forEach((n,i) => { const idx=i+1; document.getElementById(`n-m-${idx}`).value=n.m; document.getElementById(`b1-${idx}`).value=n.b1; document.getElementById(`b2-${idx}`).value=n.b2; document.getElementById(`b3-${idx}`).value=n.b3; document.getElementById(`b4-${idx}`).value=n.b4; });
+            }
+            renderEventos(); calc();
+        };
+    </script>
+</body>
+</html>
